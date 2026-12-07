@@ -825,8 +825,27 @@ function Orders() {
                             <td>
                               {selectedOrder?.order_gerber_file ? (
                                 <a
-                                  href={`${BASE_URL}api/jlcpcb/download-gerber/${selectedOrder.order_gerber_file}`}
+                                  href={`${BASE_URL}api/jlcpcb/${encodeURIComponent(item.gerber_original_name || "Gerber")}/${selectedOrder.order_code}`}
                                   className="btn btn-sm btn-danger"
+                                  title={`${item.gerber_original_name || "Gerber"} / ${selectedOrder.order_code}`}
+                                                                    onClick={async (event) => {
+                                    event.preventDefault();
+                                    try {
+                                      const gerberCode = item.gerber_code || selectedOrder.order_gerber_file;
+                                      const response = await axios.get(`${BASE_URL}api/jlcpcb/download-gerber/${gerberCode}`, { responseType: "blob" });
+                                      const blobUrl = window.URL.createObjectURL(response.data);
+                                      const downloadLink = document.createElement("a");
+                                      downloadLink.href = blobUrl;
+                                      downloadLink.download = `${item.gerber_original_name || "Gerber"}_${selectedOrder.order_code}`;
+                                      document.body.appendChild(downloadLink);
+                                      downloadLink.click();
+                                      downloadLink.remove();
+                                      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+                                    } catch (error) {
+                                      console.error("Gerber download failed:", error);
+                                      toast.error("Unable to download Gerber file");
+                                    }
+                                  }}
                                 >
                                   <i className="fa-solid fa-download me-1"></i>
                                   {/* {selectedOrder.order_gerber_file} */}
