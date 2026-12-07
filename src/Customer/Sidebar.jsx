@@ -118,15 +118,15 @@ function Sidebar() {
         aria-label="Main navigation"
       >
           {/* Mobile Close Button */}
-    <button
-    type="button"
-    className="mobile-sidebar-close"
-    onClick={() => {
-      document.body.classList.remove("mobile-sidebar-open");
-    }}
-  >
-    <i className="bi bi-x-lg"></i>
-  </button>
+                  <button
+                  type="button"
+                  className="mobile-sidebar-close"
+                  onClick={() => {
+                    document.body.classList.remove("mobile-sidebar-open");
+                  }}
+                >
+                  <i className="bi bi-x-lg"></i>
+                </button>
         <div className="sidebar-header">
           <Link className="brand-mark" to="/customer/dashboard">
             <span>
@@ -173,17 +173,17 @@ function Sidebar() {
               //   }
               // >
                <NavLink
-  key={menu.menu_id}
-  to={`/customer/${menu.menu_routes}`}
-  onClick={() => {
-    if (window.innerWidth <= 991) {
-      document.body.classList.remove("mobile-sidebar-open");
-    }
-  }}
-  className={({ isActive }) =>
-    isActive ? "nav-link active-success" : "nav-link"
-  }
->
+                      key={menu.menu_id}
+                      to={`/customer/${menu.menu_routes}`}
+                      onClick={() => {
+                        if (window.innerWidth <= 991) {
+                          document.body.classList.remove("mobile-sidebar-open");
+                        }
+                      }}
+                      className={({ isActive }) =>
+                        isActive ? "nav-link active-success" : "nav-link"
+                      }
+                    >
                 <span className="nav-icon text-success">
                   <i className={menu.menu_icon}></i>
                 </span>

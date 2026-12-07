@@ -1359,7 +1359,7 @@ export default function Home() {
                 >
                   <div className="testimonial-content">
 
-                    <img
+                    {/* <img
                       src={
                         testi.cust_image
                           ? `${BASE_URL}public/Uploads/${testi.cust_image}`
@@ -1367,7 +1367,7 @@ export default function Home() {
                       }
                       className="client-image"
                       alt={testi.cust_contact_person}
-                    />
+                    /> */}
 
                     <h4>{testi.cust_contact_person}</h4>
 

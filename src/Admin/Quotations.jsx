@@ -2,16 +2,22 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
 
 function Quotations() {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Remark Modal
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [selectedRemark, setSelectedRemark] = useState("");
-
+const filteredQuotations = quotations.filter((item) =>
+  String(item.order_code || "")
+    .toLowerCase()
+    .includes(searchTerm.trim().toLowerCase())
+);
   useEffect(() => {
     getorderData();
   }, []);
@@ -68,6 +74,18 @@ function Quotations() {
         </div>
 
         <section className="panel">
+          <div className="row mb-3">
+  <div className="col-md-3"></div>
+  <div className="col-md-3"></div>
+  <div className="col-md-4"></div>
+  <div className="col-md-2">
+ <GlobalSearchInput
+  value={searchTerm}
+  onChange={(text) => setSearchTerm(text)}
+  placeholder="Search Orders . . . . ."
+/>
+  </div>
+</div>
           <div className="table-responsive">
             <table
               className="table align-middle mb-0"
@@ -99,14 +117,16 @@ function Quotations() {
                       {error}
                     </td>
                   </tr>
-                ) : quotations.length === 0 ? (
+                // ) : quotations.length === 0 ? (
+                  ) : filteredQuotations.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="text-center py-4">
                       No quotations found for Stage 6.
                     </td>
                   </tr>
                 ) : (
-                  quotations.map((item, index) => (
+                  // quotations.map((item, index) => (
+filteredQuotations.map((item, index) => (
                     <tr
                       key={item.order_id || index}
                       className="text-center"
@@ -137,7 +157,7 @@ function Quotations() {
                       <td>
                         <button
                           type="button"
-                          style={{ boxShadow: "none",transform: "none", textDecoration: "underline", border: "none", outline: "none"}}
+                          style={{ boxShadow: "none",transform: "none",  border: "none", outline: "none"}}
 
                           className="btn text-primary btn-sm"
                           

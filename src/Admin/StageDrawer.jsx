@@ -38,24 +38,24 @@ function StageDrawer({ open, onClose, order }) {
                     setLoading(false);
                 });
         }
-    }, [open]);
+            }, [open]);
 
-    const activeStageObj = stages.find(
-        (s) => Number(s.stag_id) >= rawStageId
-    );
+            const activeStageObj = stages.find(
+                (s) => Number(s.stag_id) >= rawStageId
+            );
 
-    const effectiveStageId = activeStageObj
-        ? Number(activeStageObj.stag_id)
-        : (stages.length > 0 ? Number(stages[stages.length - 1].stag_id) : 0);
+            const effectiveStageId = activeStageObj
+                ? Number(activeStageObj.stag_id)
+                : (stages.length > 0 ? Number(stages[stages.length - 1].stag_id) : 0);
 
-    const activeIndex = rawStageId === 16
-        ? stages.length
-        : stages.findIndex((s) => Number(s.stag_id) === effectiveStageId);
+            const activeIndex = rawStageId === 16
+                ? stages.length
+                : stages.findIndex((s) => Number(s.stag_id) === effectiveStageId);
 
-    const [completedWidth, setCompletedWidth] = useState(0);
-    const [activeWidth, setActiveWidth] = useState(0);
+            const [completedWidth, setCompletedWidth] = useState(0);
+            const [activeWidth, setActiveWidth] = useState(0);
 
-    useLayoutEffect(() => {
+            useLayoutEffect(() => {
         if (open && timelineRef.current && stages.length > 0) {
             const items = timelineRef.current.querySelectorAll(".timeline-item");
 

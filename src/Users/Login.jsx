@@ -6,6 +6,8 @@ import { BASE_URL } from "../Config/Base-url";
 import logo from "../../public/assets/images/secure-circuit-logo.png";
 import toast from "react-hot-toast";
 import "../Users/Login.css";
+import SEO from "../../Seo";
+import { seoConfig } from "../Config/seoConfig";
 
 function Login() {
   // Tabs State: 'login' | 'register' | 'forgot'
@@ -357,6 +359,10 @@ function Login() {
 
   return (
     <>
+     <SEO
+    title={seoConfig.user_login.title}
+    description={seoConfig.user_login.description}
+  />
       <div className="px-auth-wrapper">
 
         <div className="px-auth-card">

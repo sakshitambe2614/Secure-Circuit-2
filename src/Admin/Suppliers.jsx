@@ -16,6 +16,20 @@ function Suppliers() {
   const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(true);
   const admin = JSON.parse(localStorage.getItem("admin"));
+const [searchTerm, setSearchTerm] = useState("");
+
+const filteredSuppliers = suppData.filter((supp) =>
+  [
+    supp.supp_contact_person,
+    supp.supp_code,
+    supp.supp_mobile,
+  ].some((value) =>
+    String(value || "")
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase().trim())
+  )
+);
+
 
   useEffect(() => {
     const popoverTriggerList = document.querySelectorAll(
@@ -258,7 +272,7 @@ function Suppliers() {
 
       if (response.data.status) {
         toast.success(response.data.message);
-
+  setSearchTerm("");
         resetForm();
         getSuppData();
       } else {
@@ -332,6 +346,15 @@ function Suppliers() {
 
         <section className="panel">
           <div className="panel-header d-flex flex-wrap align-items-center justify-content-end gap-2">
+             <input
+    type="text"
+    className="form-control"
+    style={{ maxWidth: "300px" }}
+    placeholder="Search Name, Code, Mobile..."
+    value={searchTerm}
+    onChange={(e) => setSearchTerm(e.target.value)}
+  />
+
             <button
               className="btn btn-outline-danger"
               type="button"
@@ -359,8 +382,10 @@ function Suppliers() {
               <tbody className="activity-date-time">
                 {loading ? (
                   <TableLoader rows={6} columns={3} />
-                ) : suppData.length > 0 ? (
-                  suppData.map((supp) => (
+                // ) : suppData.length > 0 ? (
+                ) : filteredSuppliers.length > 0 ? (
+                  // suppData.map((supp) => (
+                    filteredSuppliers.map((supp) => (
                     <tr key={supp.supp_id}>
                       <td>
                         <div className="dropdown">

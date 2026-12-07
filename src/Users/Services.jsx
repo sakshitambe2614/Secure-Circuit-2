@@ -15,7 +15,6 @@ export default function Services() {
 
     return (
         <>
-
             {service === "pcb-supplier" && (
                 <>
                     <SEO
@@ -26,11 +25,9 @@ export default function Services() {
                         <div className="contact-overlay">
                             <div className="container">
                                 <div className="contact-content">
-
                                     <h1>
                                         PCB SUPPLIER
                                     </h1>
-
                                     <p>
                                         Secure Circuit supplies high-quality printed circuit boards for prototypes, small batches, and large-scale production. We deliver precision-manufactured PCBs with consistent quality, competitive pricing, and on-time delivery.
                                     </p>
@@ -141,11 +138,9 @@ export default function Services() {
                         <div className="contact-overlay">
                             <div className="container">
                                 <div className="contact-content">
-
                                     <h1>
                                         PCB CAM SERVICES
                                     </h1>
-
                                     <p>
                                         Secure Circuit provides expert PCB CAM services to optimize your design files for flawless manufacturing. We verify, refine, and prepare production-ready data to ensure precision, quality, and faster fabrication.
                                     </p>
@@ -195,11 +190,9 @@ export default function Services() {
                         <div className="contact-overlay">
                             <div className="container">
                                 <div className="contact-content">
-
                                     <h1>
                                         PCB LAYOUT AND DESIGN
                                     </h1>
-
                                     <p>
                                         Secure Circuit delivers high-precision PCB layout and design solutions tailored to your product requirements. From concept to manufacturing-ready designs, we ensure optimal performance, signal integrity, and manufacturability.
                                     </p>

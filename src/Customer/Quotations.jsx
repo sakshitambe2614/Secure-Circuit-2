@@ -2,11 +2,13 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
 
 function Quotations() {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -18,6 +20,10 @@ function Quotations() {
 
   const customer = JSON.parse(localStorage.getItem("customer"));
   const CustId = customer?.cust_id;
+const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+const [purchaseOrderFile, setPurchaseOrderFile] = useState(null);
+const [selectedPurchaseOrder, setSelectedPurchaseOrder] = useState(null);
+const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     getorderData();
@@ -78,39 +84,292 @@ function Quotations() {
     setShowRemarkModal(false);
   };
 
-  const confirmApprove = async () => {
-    if (!selectedOrderId || !selectedOrder) return;
+  // const confirmApprove = async () => {
+  //   if (!selectedOrderId || !selectedOrder) return;
 
-    setIsApproving(true);
+  //   setIsApproving(true);
 
-    // Production file confirmation check
-    // const orderStage =
-    //   String(selectedOrder.cart_confirm_production_file).toLowerCase() === "yes"
-    //     ? "8"
-    //     : "8";
+  //   try {
+  //     const res = await axios.post(
+  //       `${BASE_URL}customer/updatedata/tbl_orders/order_id/${selectedOrderId}`,
+  //       {
+  //         order_stage: "8",
+  //       }
+  //     );
 
-    try {
-      const res = await axios.post(
-        `${BASE_URL}customer/updatedata/tbl_orders/order_id/${selectedOrderId}`,
-        {
-          order_stage: "8",
-        }
+  //     if (res.data.status) {
+  //       toast.success("Quotation Approved Successfully!");
+  //       getorderData();
+  //       handleCloseModal();
+  //     } else {
+  //       toast.error("Failed to approve quotation!");
+  //     }
+  //   } catch (error) {
+  //     console.log(error);
+  //     toast.error("Something went wrong!");
+  //   } finally {
+  //     setIsApproving(false);
+  //   }
+  // };
+
+// const confirmApprove = async () => {
+//   if (!selectedOrderId || !selectedOrder) {
+//     toast.error("Order not selected");
+//     return;
+//   }
+
+//   if (!purchaseOrderFile) {
+//     toast.error("Please select Dispatch Order PDF");
+//     return;
+//   }
+
+//   const formData = new FormData();
+//   formData.append("purchase_order", purchaseOrderFile);
+
+//   setIsApproving(true);
+
+//   try {
+//     const uploadResponse = await axios.post(
+//       `${BASE_URL}customer/uploadFile/${selectedOrderId}`,
+//       formData,
+//       {
+//         headers: {
+//           "Content-Type": "multipart/form-data",
+//         },
+//         timeout: 60000,
+//       }
+//     );
+
+//     if (!uploadResponse.data.status) {
+//       toast.error(
+//         uploadResponse.data.message || "PDF upload failed"
+//       );
+//       return;
+//     }
+
+//     const approveResponse = await axios.post(
+//       `${BASE_URL}customer/updatedata/tbl_orders/order_id/${selectedOrderId}`,
+//       {
+//         order_stage: "8",
+//       }
+//     );
+
+//     if (approveResponse.data.status) {
+//       toast.success("PDF uploaded and quotation approved!");
+
+//       setPurchaseOrderFile(null);
+//       setShowModal(false);
+//       setSelectedOrderId(null);
+//       setSelectedOrder(null);
+
+//       await getorderData();
+//     } else {
+//       toast.error(
+//         "PDF uploaded, but order approval failed"
+//       );
+//     }
+//   } catch (error) {
+//     console.error(
+//       "Upload/approval error:",
+//       error.response?.data || error
+//     );
+
+//     toast.error(
+//       error.response?.data?.message ||
+//       "PDF upload or approval failed"
+//     );
+//   } finally {
+//     setIsApproving(false);
+//   }
+// };
+
+
+const confirmApprove = async () => {
+  if (!selectedOrderId) {
+    toast.error("Please select an order");
+    return;
+  }
+
+  if (!purchaseOrderFile) {
+    toast.error("Please select Purchase Order PDF");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("purchase_order", purchaseOrderFile);
+
+  setIsApproving(true);
+
+  try {
+    // Step 1: Upload PDF and save filename in database
+   const uploadResponse = await axios.post(
+  `${BASE_URL}customer/uploadPurchaseOrder/${selectedOrderId}`,
+  formData,
+  { timeout: 60000 }
+);
+
+console.log("Upload response:", uploadResponse.data);
+
+    if (!uploadResponse.data.status) {
+      toast.error(
+        uploadResponse.data.message || "PDF upload failed"
       );
-
-      if (res.data.status) {
-        toast.success("Quotation Approved Successfully!");
-        getorderData();
-        handleCloseModal();
-      } else {
-        toast.error("Failed to approve quotation!");
-      }
-    } catch (error) {
-      console.log(error);
-      toast.error("Something went wrong!");
-    } finally {
-      setIsApproving(false);
+      return;
     }
-  };
+
+    console.log("Saved filename:", uploadResponse.data.file_name);
+
+    // Step 2: Approve order
+    const approveResponse = await axios.post(
+      `${BASE_URL}customer/updatedata/tbl_orders/order_id/${selectedOrderId}`,
+      { order_stage: "8" }
+    );
+
+    if (!approveResponse.data.status) {
+      toast.error("PDF saved, but quotation approval failed");
+      return;
+    }
+
+    toast.success("Purchase Order saved and quotation approved!");
+
+    setPurchaseOrderFile(null);
+    setSelectedOrderId(null);
+    setSelectedOrder(null);
+    setShowModal(false);
+
+    await getorderData();
+
+  } catch (error) {
+    console.error(
+      "Approval error:",
+      error.response?.data || error.message
+    );
+
+    toast.error(
+      error.response?.data?.message ||
+      "Purchase Order upload failed"
+    );
+  } finally {
+    setIsApproving(false);
+  }
+};
+
+
+
+const handlePurchaseOrderUpload = async () => {
+  const orderId = selectedPurchaseOrder?.order_id;
+
+  if (!orderId) {
+    toast.error("Please select an order");
+    return;
+  }
+
+  if (!purchaseOrderFile) {
+    toast.error("Please select Purchase Order PDF");
+    return;
+  }
+
+  if (
+    purchaseOrderFile.type !== "application/pdf" &&
+    !purchaseOrderFile.name.toLowerCase().endsWith(".pdf")
+  ) {
+    toast.error("Please select a PDF file");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("purchase_order", purchaseOrderFile);
+
+  setIsUploading(true);
+
+  try {
+    const response = await axios.post(
+      `${BASE_URL}customer/uploadPurchaseOrder/${orderId}`,
+      formData,
+      { timeout: 60000 }
+    );
+
+    console.log("Upload response:", response.data);
+
+    if (!response.data.status) {
+      toast.error(response.data.message || "Upload failed");
+      return;
+    }
+
+    console.log("Saved order ID:", response.data.order_id);
+    console.log("Saved filename:", response.data.file_name);
+
+    toast.success("Purchase Order uploaded and saved!");
+
+    setPurchaseOrderFile(null);
+    setSelectedPurchaseOrder(null);
+    setShowPurchaseModal(false);
+
+    await getorderData();
+  } catch (error) {
+    console.error(
+      "Purchase Order error:",
+      error.response?.data || error.message
+    );
+
+    toast.error(
+      error.response?.data?.message || "Purchase Order upload failed"
+    );
+  } finally {
+    setIsUploading(false);
+  }
+};
+
+
+
+// const handlePurchaseOrderUpload = async () => {
+//   if (!selectedPurchaseOrder?.order_id || !purchaseOrderFile) {
+//     toast.error("Please select an order and PDF");
+//     return;
+//   }
+
+//   const formData = new FormData();
+//   formData.append("purchase_order", purchaseOrderFile);
+
+//   setIsUploading(true);
+
+//   try {
+//     const response = await axios.post(
+//       `${BASE_URL}customer/uploadFile/${selectedPurchaseOrder.order_id}`,
+//       formData,
+//       {
+//         headers: {
+//           "Content-Type": "multipart/form-data",
+//         },
+//         timeout: 60000,
+//       }
+//     );
+
+//     if (response.data.status) {
+//       toast.success("Purchase Order uploaded successfully!");
+
+//       setShowPurchaseModal(false);
+//       setPurchaseOrderFile(null);
+//       setSelectedPurchaseOrder(null);
+
+//       await getorderData();
+//     } else {
+//       toast.error(response.data.message || "Upload failed");
+//     }
+//   } catch (error) {
+//     console.error(
+//       "Upload error:",
+//       error.response?.data || error
+//     );
+
+//     toast.error(
+//       error.response?.data?.message || "Upload failed"
+//     );
+//   } finally {
+//     setIsUploading(false);
+//   }
+// };
+
 
   return (
     <>
@@ -132,6 +391,20 @@ function Quotations() {
         </div>
 
         <section className="panel">
+          
+<div className="row mb-3">
+  <div className="col-md-3"></div>
+  <div className="col-md-3"></div>
+  <div className="col-md-4"></div>
+  <div className="col-md-2">
+    <GlobalSearchInput
+      value={searchTerm}
+      onChange={(text) => setSearchTerm(text)}
+      placeholder="Search Orders . . . . ."
+    />
+  </div>
+</div>
+
           <div className="table-responsive">
             <table
               className="table align-middle mb-0"
@@ -168,7 +441,12 @@ function Quotations() {
                     </td>
                   </tr>
                 ) : (
-                  quotations.map((item, index) => (
+                  // quotations.map((item, index) => (
+                    quotations.filter((item) =>
+  String(item.order_id || "")
+    .toLowerCase()
+    .includes(searchTerm.trim().toLowerCase())
+).map((item, index) => (
                     <tr
                       key={item.order_id || index}
                       className="text-center"
@@ -176,12 +454,13 @@ function Quotations() {
                       <td>
                         <a href="#"
                           className="btn btn-sm text-success"
-                          style={{ boxShadow: "none", border: "none", transform: "none",outline: "none",textDecoration: "underline"}}
+                          style={{ boxShadow: "none", border: "none", transform: "none",outline: "none",}}
 
                           onClick={() => handleOpenModal(item)}
                         >
                           Approve
-                        </a>  
+                        </a> 
+                         
                       </td>
 
                       <td className="fw-semibold">
@@ -208,7 +487,7 @@ function Quotations() {
                           item.order_remark !== "N/A" ? (
                           <button
                             className="btn btn-sm text-success"
-                            style={{ boxShadow: "none", border: "none",transform: "none", outline: "none",textDecoration: "underline"}}
+                            style={{ boxShadow: "none", border: "none",transform: "none", outline: "none",}}
 
                             onClick={() =>
                               handleOpenRemarkModal(item.order_remark)
@@ -234,6 +513,7 @@ function Quotations() {
         </section>
       </div>
 
+
       {/* Confirmation Modal */}
       {showModal && (
         <div className="model-add-edit-modal-overlay">
@@ -258,11 +538,45 @@ function Quotations() {
               </div>
 
               <div className="model-add-edit-modal-body p-3">
-                <p className="mb-0">
+                <p className="mb-10">
                   Are you sure you want to <strong>approve</strong> this
                   quotation?
                 </p>
-              </div>
+                <br />
+                 <label className="form-label fw-semibold">
+   Upload Purchase Order (.pdf)
+  </label>
+
+ <input
+  type="file"
+  className="form-control"
+  accept=".pdf,application/pdf"
+  disabled={isApproving}
+  onChange={(e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      toast.error("Please select a PDF file");
+      e.target.value = "";
+      return;
+    }
+
+    setPurchaseOrderFile(file);
+  }}
+/>
+
+  {purchaseOrderFile && (
+    <small className="text-success d-block mt-2">
+      Selected: {purchaseOrderFile.name}
+    </small>
+  )}
+</div>
+            
 
               <div className="model-add-edit-modal-footer d-flex justify-content-between">
                 <button

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
-
+import GlobalSearchInput from "../Config/GlobalSearchInput";
+import { UseGlobalSearch } from "../Config/UseGlobalSearch";
 function Delivered() {
   const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,6 +12,13 @@ function Delivered() {
   // Remark Modal
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [selectedRemark, setSelectedRemark] = useState("");
+const {
+  searchTerm,
+  setSearchTerm,
+  filteredData: filteredDispatches,
+} = UseGlobalSearch(dispatches, ["order_code", "order_id"]);
+
+  
 
   // ==========================================
   // GET ONLY STAGE 16 ORDERS
@@ -91,10 +99,7 @@ function Delivered() {
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn-sm text-danger"
-          style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "underline", outline: "none"}}
-
-        >
-          
+          style={{ boxShadow: "none", border: "none",transform: "none", outline: "none"}} >
           <i className="bi bi-box-arrow-up-right me-1 query-icon"></i>
           {label}
         </a>
@@ -135,6 +140,15 @@ function Delivered() {
 
         {/* TABLE */}
         <section className="panel">
+          <div className="row mb-3">
+  <div className="col-md-3 ms-auto">
+    <GlobalSearchInput
+      value={searchTerm}
+      onChange={setSearchTerm}
+      placeholder="Search Orders . . . . ."
+    />
+  </div>
+</div>
           <div className="table-responsive">
 
             <table
@@ -181,7 +195,7 @@ function Delivered() {
                 {/* EMPTY */}
                 {!loading &&
                   !error &&
-                  dispatches.length === 0 && (
+                    dispatches.length === 0 && (
                     <tr>
                       <td
                         colSpan="4"
@@ -195,8 +209,10 @@ function Delivered() {
                 {/* DATA */}
                 {!loading &&
                   !error &&
-                  dispatches.length > 0 &&
-                  dispatches.map((item, index) => (
+                  // dispatches.length > 0 &&
+                  // dispatches.map((item, index) => (
+                    filteredDispatches.length > 0 &&
+filteredDispatches.map((item, index) => (
                     <tr
                       key={item.order_id || index}
                       className="text-center"
@@ -302,9 +318,6 @@ function Delivered() {
 
                         </div>
                       </td>
-
-                
-
                       {/* =====================================
                           STATUS
                       ===================================== */}

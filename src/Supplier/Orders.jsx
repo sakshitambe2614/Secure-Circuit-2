@@ -7,9 +7,16 @@ import { useFormik } from "formik";
 import React, { useEffect, useRef, useState } from "react";
 import TableLoader from "../Config/TableLoader";
 import StageDrawer from "./StageDrawer";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
+import { UseGlobalSearch } from "../Config/UseGlobalSearch";
 
 function Orders() {
   const [orderData, setorderData] = useState([]);
+  const {
+    searchTerm,
+    setSearchTerm,
+    filteredData,
+  } = UseGlobalSearch(orderData);
   const [showDescriptionModal, setShowDescriptionModal] = useState(false);
   const [selectedDescription, setSelectedDescription] = useState("");
   const [showModal, setShowModal] = useState(false);
@@ -32,10 +39,10 @@ function Orders() {
 
   const supplier = JSON.parse(localStorage.getItem("supplier"));
   const SuppId = supplier?.supp_id;
-
   useEffect(() => {
     getorderData();
   }, []);
+
 
   useEffect(() => {
     if (showQueryModal) {
@@ -350,6 +357,17 @@ function Orders() {
         </div>
 
         <section className="panel">
+          <div className="row mb-3">
+            <div className="col-md-9"></div>
+
+            <div className="col-md-3">
+              <GlobalSearchInput
+                value={searchTerm}
+                onChange={(text) => setSearchTerm(text)}
+                placeholder="Search Orders . . . . ."
+              />
+            </div>
+          </div>
           <div className="table-responsive">
             <table
               className="table align-middle mb-0"
@@ -367,8 +385,10 @@ function Orders() {
               <tbody className="activity-date-time">
                 {loading ? (
                   <TableLoader rows={6} columns={5} />
-                ) : orderData.length > 0 ? (
-                  orderData.map((order) => (
+                  // ) : orderData.length > 0 ? (
+                  //   orderData.map((order) => (
+                ) : filteredData.length > 0 ? (
+                  filteredData.map((order) => (
                     <tr key={order.order_id}>
                       <td className="text-center" style={{
                         width: "220px",
@@ -388,8 +408,8 @@ function Orders() {
                               }
                             >
                               <button
-                                className="btn btn-sm text-primary no-shadow text-decoration-underline query "
-                                
+                                className="btn btn-sm text-primary no-shadow  "
+
                                 onClick={() => {
                                   setSelectedOrder(order);
                                   setShowQueryModal(true);
@@ -397,7 +417,13 @@ function Orders() {
                                   markSupplierRead(order.order_id);
                                 }}
                                 disabled={Number(order.order_stage) <= 7}
-                                style={Number(order.order_stage) <= 7 ? { pointerEvents: "none", } : {}  }
+                                style={{
+                                  boxShadow: "none",
+                                  border: "none",
+                                  transform: "none",
+                                  outline: "none",
+                                  pointerEvents: Number(order.order_stage) <= 7 ? "none" : "auto",
+                                }}
                               >
                                 <i className="fa-regular fa-circle-question query-icon"></i> Query
                               </button>
@@ -408,7 +434,7 @@ function Orders() {
                             <button
                               className="btn btn-sm text-primary "
                               onClick={() => handleOpenQuoteModal(order)}
-                              style={{ boxShadow: "none", border: "none",transform: "none", outline: "none",textDecoration: "underline"}}
+                              style={{ boxShadow: "none", border: "none", transform: "none", outline: "none", }}
 
                             >
                               <i className="fa-solid fa-upload query-icon"></i> Upload Quote
@@ -421,7 +447,7 @@ function Orders() {
                               href={`${BASE_URL}public/Uploads/${order.order_quality_repo}`}
                               target="_blank"
                               rel="noreferrer"
-                              style={{ boxShadow: "none",transform: "none", border: "none", outline: "none",textDecoration: "underline"}}
+                              style={{ boxShadow: "none", transform: "none", border: "none", outline: "none", }}
 
                             >
                               <i className="bi bi-eye me-1 query-icon"></i>
@@ -438,7 +464,7 @@ function Orders() {
                             fontSize: "14px",
                             cursor: "pointer",
                             color: "#1192b9",
-                            textDecoration: "underline",
+
                           }}
                           onClick={() => handleOrderClick(order)}
                           title="Click to view Order Details"
@@ -450,7 +476,7 @@ function Orders() {
                       <td className="text-center">
                         <button
                           className="btn text-primary btn-sm"
-                          style={{ boxShadow: "none",transform: "none", border: "none", outline: "none,",textDecoration: "underline"}}
+                          style={{ boxShadow: "none", transform: "none", border: "none", outline: "none," }}
 
                           onClick={() => {
                             setSelectedOrder(order);
@@ -527,7 +553,7 @@ function Orders() {
                       <div className="col-md-12">
                         <div className="simple-file-box">
                           <label className="simple-file-label">
-                            Upload PDF / ZIP <span className="text-danger">*</span>
+                            Upload Quotation (.pdf) <span className="text-danger">*</span>
                           </label>
 
                           <div className="d-flex align-items-center gap-2">
@@ -803,7 +829,8 @@ function Orders() {
                                   className="btn btn-sm btn-danger"
                                 >
                                   <i className="fa-solid fa-download me-1"></i>
-                                  {selectedOrder.order_gerber_file}
+                                  {/* {selectedOrder.order_gerber_file} */}
+                                  Download
                                 </a>
                               ) : (
                                 <span className="text-muted">

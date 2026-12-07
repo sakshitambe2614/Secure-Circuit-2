@@ -947,6 +947,51 @@
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.stage-dropdown {
+  color: #0d6efd !important;
+  text-decoration: none !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.stage-dropdown:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* Mobile */
 @media (max-width: 991px) {
 

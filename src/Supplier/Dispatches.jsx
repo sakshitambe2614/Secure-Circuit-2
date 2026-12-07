@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
 
 function Dispatches() {
   const [showModal, setShowModal] = useState(false);
@@ -15,6 +16,39 @@ function Dispatches() {
   const [uploadFile, setUploadFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+const [searchTerm, setSearchTerm] = useState("");
+
+const getStatusText = (stage) => {
+  switch (String(stage)) {
+    case "13": return "Dispatched";
+    case "14": return "In Transit";
+    case "15": return "Delivered";
+    default: return "Unknown";
+  }
+};
+
+const getActionText = (stage) => {
+  switch (String(stage)) {
+    case "13": return "In Transit Update Upload";
+    case "14": return "In Transit";
+    case "15": return "Delivered";
+    default: return "Unknown";
+  }
+};
+const filteredData = dispatches.filter((item) => {
+  const search = searchTerm.trim().toLowerCase();
+
+  return (
+    String(item.order_id || "").toLowerCase().includes(search) ||
+    String(item.order_code || "").toLowerCase().includes(search) ||
+    String(item.order_stage || "").toLowerCase().includes(search) ||
+    String(getStatusText(item.order_stage) || "").toLowerCase().includes(search) ||
+    String(getActionText(item.order_stage) || "").toLowerCase().includes(search)
+  );
+});
+
+
+
 
   // ==========================================
   // OPEN MODAL
@@ -353,6 +387,23 @@ function Dispatches() {
 
         {/* TABLE */}
         <section className="panel">
+                <div className="row mb-3">
+            <div className="col-md-3"></div>
+            <div className="col-md-3"></div>
+            <div className="col-md-4"></div>
+            <div className="col-md-2">
+            <GlobalSearchInput
+                  value={searchTerm}
+                  onChange={setSearchTerm}
+  placeholder="Search Orders . . . . ."
+                />
+            </div>
+          </div>
+          {/* <GlobalSearchInput
+  value={searchTerm}
+  onChange={setSearchTerm}
+  placeholder="Search Order ID, Action, Status..."
+/> */}
           <div className="table-responsive">
 
             <table
@@ -412,8 +463,10 @@ function Dispatches() {
                 {/* DATA */}
                 {!loading &&
                   !error &&
-                  dispatches.length > 0 &&
-                  dispatches.map((item, index) => (
+                  // dispatches.length > 0 &&
+                  // dispatches.map((item, index) => (
+                    filteredData.length > 0 &&
+filteredData.map((item, index) => (
                     <tr
                       key={
                         item.order_id || index
@@ -485,7 +538,7 @@ function Dispatches() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn-sm text-primary"
-                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none",textDecoration: "underline",transform: "none",}}
+                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none",transform: "none",}}
 
                               >
                                 <i className="bi bi-eye me-1"></i>
@@ -506,7 +559,7 @@ function Dispatches() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn-sm text-primary"
-                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none",textDecoration: "underline"}}
+                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none"}}
 
                               >
                                 <i className="bi bi-eye me-1 query-icon"></i>

@@ -139,12 +139,12 @@ function Sidebar() {
     <>
       {/* <div className="sidebar-backdrop" data-sidebar-close></div> */}
       <div
-  className="sidebar-backdrop"
-  data-sidebar-close
-  onClick={() => {
-    document.body.classList.remove("mobile-sidebar-open");
-  }}
-></div>
+            className="sidebar-backdrop"
+            data-sidebar-close
+            onClick={() => {
+              document.body.classList.remove("mobile-sidebar-open");
+            }}
+          ></div>
 
       {/* <aside
         className="admin-sidebar"
@@ -218,10 +218,10 @@ function Sidebar() {
                 key={menu.menu_id}
                 to={`/user-auth/${menu.menu_routes}`}
                   onClick={() => {
-    if (window.innerWidth <= 991) {
-      document.body.classList.remove("mobile-sidebar-open");
-    }
-  }}
+                  if (window.innerWidth <= 991) {
+                    document.body.classList.remove("mobile-sidebar-open");
+                  }
+                }}
                 className={({ isActive }) =>
                   isActive ? "nav-link active-primary" : "nav-link"
                 }

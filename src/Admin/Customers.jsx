@@ -8,6 +8,7 @@ import { useFormik } from "formik";
 import TableLoader from "../Config/TableLoader";
 import * as bootstrap from "bootstrap";
 
+
 function Customers() {
   const [custData, setCustData] = useState([]);
   const [showDelete, setShowDelete] = useState(false);
@@ -16,7 +17,13 @@ function Customers() {
   const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(true);
   const admin = JSON.parse(localStorage.getItem("admin"));
-
+const [searchTerm, setSearchTerm] = useState("");
+const filteredCustomers = custData.filter((cust) =>
+  [cust.cust_contact_person, cust.cust_code, cust.cust_mobile]
+    .some((value) =>
+      String(value || "").toLowerCase().includes(searchTerm.toLowerCase().trim())
+    )
+);
   useEffect(() => {
     const popoverTriggerList = document.querySelectorAll(
       '[data-bs-toggle="popover"]'
@@ -267,7 +274,16 @@ function Customers() {
         </div>
 
         <section className="panel">
+
           <div className="panel-header d-flex flex-wrap align-items-center justify-content-end gap-2">
+                     <input
+  type="text"
+  className="form-control"
+  style={{ maxWidth: "300px" }}
+  placeholder="Search Name, Code, Mobile..."
+  value={searchTerm}
+  onChange={(e) => setSearchTerm(e.target.value)}
+/>
             <button
               className="btn btn-outline-danger"
               type="button"
@@ -297,7 +313,8 @@ function Customers() {
                 {loading ? (
                   <TableLoader rows={6} columns={4} />
                 ) : custData.length > 0 ? (
-                  custData.map((cust) => (
+                  // custData.map((cust) => (
+                    filteredCustomers.map((cust) => (
                     <tr key={cust.cust_id}>
                       <td>
                         <div className="dropdown">
@@ -480,7 +497,6 @@ function Customers() {
                   >
                     Basic Infomation
                   </h5>
-
                   <div className="col-md-6">
                     <label className="model-add-edit-label">Name</label>
                     <input
@@ -501,7 +517,6 @@ function Customers() {
                       {formik.errors.cust_contact_person}
                     </div>
                   </div>
-
                   <div className="col-md-6">
                     <label className="model-add-edit-label">Email</label>
                     <input

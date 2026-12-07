@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
 
 function Approved() {
   const [quotations, setQuotations] = useState([]);
@@ -21,7 +22,31 @@ function Approved() {
   // =========================
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [selectedRemark, setSelectedRemark] = useState("");
+  const [purchaseOrderFile, setPurchaseOrderFile] = useState(null);
 
+
+const [orderIdSearch, setOrderIdSearch] = useState("");
+
+// const filteredOrders = quotations.filter((order) =>
+//   String(order.order_code || order.order_id || "")
+//     .toLowerCase()
+//     .includes(orderIdSearch.trim().toLowerCase())
+// );
+const filteredOrders = quotations.filter((order) => {
+  const search = orderIdSearch.trim().toLowerCase();
+
+  const orderId = String(order.order_code || order.order_id || "").toLowerCase();
+
+  const status = ({
+    8: "Supplier Assign Pending",
+    9: "Design Send Pending",
+    10: "Design Approval Pending",
+    11: "Proceed for Production",
+    12: "Quality Check",
+  })[String(order.order_stage)]?.toLowerCase() || "";
+
+  return orderId.includes(search) || status.includes(search);
+});
   // =========================
   // GET DATA
   // =========================
@@ -77,7 +102,7 @@ function Approved() {
           Number(b.order_stage || 0)
       );
 
-      console.log("Stage 8-12 Orders:", uniqueOrders);
+      console.log("Stage 12 Orders:", uniqueOrders);
 
       setQuotations(uniqueOrders);
 
@@ -150,14 +175,6 @@ function Approved() {
     if (!order) {
       return "";
     }
-
-    /*
-     * Priority:
-     *
-     * 1. assigned_supplier
-     * 2. order_quote_supplier
-     * 3. supp_id from JOIN
-     */
 
     if (
       order.assigned_supplier &&
@@ -276,87 +293,151 @@ function Approved() {
   // =========================
   // ASSIGN SUPPLIER
   // =========================
-  const handleAssignSupplier = async () => {
-    if (!selectedOrder?.order_id) {
-      toast.error("Order not selected!");
-      return;
-    }
+  
+const handleAssignSupplier = async () => {
+  if (!selectedOrder?.order_id) {
+    toast.error("Order not selected!");
+    return;
+  }
 
-    /*
-     * Get supplier ID
-     *
-     * This will take:
-     * assigned_supplier
-     * OR order_quote_supplier
-     * OR supp_id
-     */
-    const supplierId = getAssignedSupplierId(selectedOrder);
+  const supplierId = getAssignedSupplierId(selectedOrder);
 
-    if (!supplierId) {
-      toast.error("Supplier ID not found!");
+  if (!supplierId) {
+    toast.error("Supplier ID not found!");
+    return;
+  }
 
-      console.log(
-        "Supplier ID not found. Selected Order:",
-        selectedOrder
-      );
+  if (!purchaseOrderFile) {
+    toast.error("Please select a Purchase Order PDF!");
+    return;
+  }
 
-      return;
-    }
+  setAssignLoading(true);
 
-    setAssignLoading(true);
+  try {
+  const formData = new FormData();
 
-    try {
-      /*
-       * Supplier name is only for display.
-       *
-       * Database will save supplier ID.
-       */
-      const payload = {
-        assigned_supplier: supplierId,
-        assigned_remark: assignRemark,
-        order_stage:
-          String(selectedOrder.cart_confirm_production_file).toLowerCase() === "yes"
-            ? 11
-            : 9,
-      };
+formData.append("assigned_supplier", supplierId);
+formData.append("assigned_remark", assignRemark);
 
+formData.append(
+  "order_stage",
+  String(
+    selectedOrder.cart_confirm_production_file
+  ).toLowerCase() === "yes" ? 11 : 9
+);
 
-      const response = await axios.post(
-        `${BASE_URL}admin/updatedata/tbl_orders/order_id/${selectedOrder.order_id}`,
-        payload
-      );
+formData.append("assign_purchorder", purchaseOrderFile);
 
-      console.log("Assign Response:", response.data);
+console.log("1. Assign Supplier clicked");
+console.log("2. Order ID:", selectedOrder.order_id);
+console.log("3. Supplier ID:", supplierId);
+console.log("4. PDF:", purchaseOrderFile);
+const response = await axios.post(
+  `${BASE_URL}admin/updatedata/tbl_orders/order_id/${selectedOrder.order_id}`,
+  formData
+);
+    console.log("Assign Response:", response.data);
+    
 
-      if (response.data.status) {
-        toast.success("Supplier assigned successfully!");
+console.log("5. UPDATE API RESPONSE:", response.data);
+console.log("6. Supplier Email:", response.data.supplier_email_sent);
+console.log("7. Admin Email:", response.data.admin_email_sent);
 
-        handleCloseAssignModal();
+    if (response.data.status) {
+      toast.success("Supplier assigned and PDF uploaded successfully!");
 
-        // Refresh latest orders
-        getorderData();
-      } else {
-        toast.error(
-          response.data.message ||
-          "Failed to assign supplier!"
-        );
-      }
-    } catch (err) {
-      console.error("Assign Supplier Error:", err);
+      setPurchaseOrderFile(null);
+      handleCloseAssignModal();
 
-      console.error(
-        "API Error Response:",
-        err.response?.data
-      );
-
+      await getorderData();
+    } else {
       toast.error(
-        err.response?.data?.message ||
-        "Failed to assign supplier!"
+        response.data.message || "Failed to assign supplier!"
       );
-    } finally {
-      setAssignLoading(false);
     }
-  };
+  } catch (err) {
+    console.error("Assign Supplier Error:", err);
+    console.error("API Error Response:", err.response?.data);
+
+    toast.error(
+      err.response?.data?.message ||
+        "Failed to assign supplier!"
+    );
+  } finally {
+    setAssignLoading(false);
+  }
+};
+
+  // const handleAssignSupplier = async () => {
+  //   if (!selectedOrder?.order_id) {
+  //     toast.error("Order not selected!");
+  //     return;
+  //   }
+
+   
+  //   const supplierId = getAssignedSupplierId(selectedOrder);
+
+  //   if (!supplierId) {
+  //     toast.error("Supplier ID not found!");
+
+  //     console.log(
+  //       "Supplier ID not found. Selected Order:",
+  //       selectedOrder
+  //     );
+
+  //     return;
+  //   }
+
+  //   setAssignLoading(true);
+
+  //   try {
+     
+  //     const payload = {
+  //       assigned_supplier: supplierId,
+  //       assigned_remark: assignRemark,
+  //       order_stage:
+  //         String(selectedOrder.cart_confirm_production_file).toLowerCase() === "yes"
+  //           ? 11
+  //           : 9,
+  //     };
+
+
+  //     const response = await axios.post(
+  //       `${BASE_URL}admin/updatedata/tbl_orders/order_id/${selectedOrder.order_id}`,
+  //       payload
+  //     );
+
+  //     console.log("Assign Response:", response.data);
+
+  //     if (response.data.status) {
+  //       toast.success("Supplier assigned successfully!");
+
+  //       handleCloseAssignModal();
+
+  //       getorderData();
+  //     } else {
+  //       toast.error(
+  //         response.data.message ||
+  //         "Failed to assign supplier!"
+  //       );
+  //     }
+  //   } catch (err) {
+  //     console.error("Assign Supplier Error:", err);
+
+  //     console.error(
+  //       "API Error Response:",
+  //       err.response?.data
+  //     );
+
+  //     toast.error(
+  //       err.response?.data?.message ||
+  //       "Failed to assign supplier!"
+  //     );
+  //   } finally {
+  //     setAssignLoading(false);
+  //   }
+  // };
 
   return (
     <>
@@ -394,6 +475,18 @@ function Approved() {
         ========================= */}
 
         <section className="panel">
+              <div className="row mb-3">
+            <div className="col-md-3"></div>
+            <div className="col-md-3"></div>
+            <div className="col-md-4"></div>
+            <div className="col-md-2">
+            <GlobalSearchInput
+                  value={orderIdSearch}
+                  onChange={setOrderIdSearch}
+                  placeholder="Search Orders . . . . ."
+                />
+            </div>
+          </div>
           <div className="table-responsive">
 
             <table
@@ -408,28 +501,21 @@ function Approved() {
                   <th>
                     Action
                   </th>
-
                   <th>
                     Order Code
                   </th>
-
                   <th>
                     Quotation
                   </th>
-
                   <th>
                     Remark
                   </th>
-
                   <th>
                     Status
                   </th>
-
                 </tr>
               </thead>
-
               <tbody className="activity-date-time">
-
                 {loading ? (
 
                   <tr>
@@ -452,9 +538,11 @@ function Approved() {
                     </td>
                   </tr>
 
-                ) : quotations.length === 0 ? (
+                // ) : quotations.length === 0 ? (
+                ) : filteredOrders.length === 0 ? (
 
                   <tr>
+                    
                     <td
                       colSpan="5"
                       className="text-center py-4"
@@ -465,8 +553,8 @@ function Approved() {
 
                 ) : (
 
-                  quotations.map((item, index) => (
-
+                  // quotations.map((item, index) => (
+                    filteredOrders.map((item, index) => (
                     <tr
                       key={item.order_id || index}
                       className="text-center"
@@ -481,7 +569,7 @@ function Approved() {
                           <button
                             type="button"
                             className="btn  text-danger"
-                            style={{ boxShadow: "none",transform: "none", textDecoration: "underline", border: "none", outline: "none"}}
+                            style={{ boxShadow: "none",transform: "none",  border: "none", outline: "none"}}
 
                             onClick={() => handleOpenAssignModal(item)}
                           >
@@ -494,7 +582,9 @@ function Approved() {
                             String(item.order_design).trim() !== "" ? (
                             <a
                               href={`${BASE_URL}public/Uploads/${item.order_design}`}
-                              className="btn border-danger text-danger"
+                              className="btn  text-danger "
+                                style={{ textDecoration: "none" }}
+
                               target="_blank"
                               rel="noreferrer"
                             >
@@ -503,8 +593,9 @@ function Approved() {
                           ) : (
                             <button
                               type="button"
-                              className="btn border-danger text-danger"
+                              className="btn text-danger "
                               disabled
+                                style={{ transform: "none",  }}
                             >
                               View Design
                             </button>
@@ -524,22 +615,38 @@ function Approved() {
                           QUOTATION
                       ========================= */}
 
+                  
                       <td>
+                            <a
+                              href={`${BASE_URL}public/Uploads/${item.order_quotation}`}
+                              className="text-danger fw-bold text-decoration-none d-block mb-1"
+                              style={{
+                                cursor: "pointer",
+                                fontSize: "16px",
+                              }}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              View Quotations
+                            </a>
 
-                        <a
-                          href={`${BASE_URL}public/Uploads/${item.order_quotation}`}
-                          className="text-danger fw-bold text-decoration-none"
-                          style={{
-                            cursor: "pointer",
-                            fontSize: "16px",
-                          }}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          View Quotations
-                        </a>
-
-                      </td>
+                       {item.purchase_order &&
+                                String(item.purchase_order).trim() !== "" &&
+                                String(item.purchase_order) !== "0" && (
+                                  <a
+                                    href={`${BASE_URL}Uploads/${item.purchase_order}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-danger fw-bold text-decoration-none d-block"
+                                    style={{
+                                      cursor: "pointer",
+                                      fontSize: "16px",
+                                    }}
+                                  >
+                                    View Purchase Order
+                                  </a>
+                                )}
+                          </td>
 
                       {/* =========================
                           REMARK
@@ -550,7 +657,7 @@ function Approved() {
                           <button
                             type="button"
                             className="btn text-danger btn-sm"
-                            style={{ boxShadow: "none",transform: "none", textDecoration: "underline", border: "none", outline: "none"}}
+                            style={{ boxShadow: "none",transform: "none", border: "none", outline: "none"}}
 
                             onClick={() =>
                               handleOpenRemarkModal(
@@ -558,93 +665,73 @@ function Approved() {
                               )
                             }
                           >
-
                             <i className="bi bi-eye me-1 query-icon"></i>
-
                             Remark
-
                           </button>
                           <br />
                           {Number(item.order_stage) >= 9 && (
                             <button
                               type="button"
                               className="btn text-danger btn-sm"
-                              
-style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "underline", outline: "none"}}
+                              style={{ boxShadow: "none", border: "none",transform: "none",  outline: "none"}}
                               onClick={() =>
                                 handleOpenRemarkModal(
                                   item.assigned_remark
                                 )
                               }
                             >
-
                               <i className="bi bi-eye me-1 query-icon"></i>
-
                               Secure Team Remark
-
                             </button>
                           )}
                         </div>
                       </td>
-
                       <td>
                         {String(item.order_stage) === "8" && (
                           <span className="badge bg-warning text-dark">
                             Supplier Assign Pending
                           </span>
                         )}
-
                         {String(item.order_stage) === "9" && (
-                          <span className="badge bg-info text-dark">
+                          <span className="badge bg-primary text-white">
                             Design Send Pending
                           </span>
                         )}
-
                         {String(item.order_stage) === "10" && (
                           <span className="badge bg-warning text-dark">
                             Design Approval Pending
                           </span>
                         )}
-
                         {String(item.order_stage) === "11" && (
                           <span className="badge bg-primary">
                             Proceed for Production
                           </span>
                         )}
-
                         {String(item.order_stage) === "12" && (
                           <span className="badge bg-warning text-dark">
                             Quality Check
                           </span>
                         )}
                       </td>
-
                     </tr>
-
                   ))
 
                 )}
-
               </tbody>
-
             </table>
-
           </div>
         </section>
-
         {/* ==================================================
             REMARK MODAL
         ================================================== */}
 
         {showRemarkModal && (
           <>
-
             {/* Backdrop */}
             <div
               className="modal-backdrop fade show"
               onClick={handleCloseRemarkModal}
             ></div>
-
             {/* Modal */}
             <div
               className="modal fade show d-block"
@@ -652,14 +739,10 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
               role="dialog"
               aria-modal="true"
             >
-
               <div className="modal-dialog modal-dialog-centered">
-
                 <div className="modal-content">
-
                   {/* Header */}
                   <div className="modal-header">
-
                     <h5 className="modal-title">
                       <i className="bi bi-chat-left-text me-2 text-primary"></i>
                       Remark
@@ -671,12 +754,9 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                       onClick={handleCloseRemarkModal}
                       aria-label="Close"
                     ></button>
-
                   </div>
-
                   {/* Body */}
                   <div className="modal-body">
-
                     <div
                       className="p-3 rounded"
                       style={{
@@ -689,7 +769,6 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                     >
                       {selectedRemark}
                     </div>
-
                   </div>
 
                   {/* Footer */}
@@ -702,15 +781,10 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                     >
                       Close
                     </button>
-
                   </div>
-
                 </div>
-
               </div>
-
             </div>
-
           </>
         )}
 
@@ -719,7 +793,6 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
         ================================================== */}
 
         {showAssignModal && (
-
           <div
             className="modal fade show d-block"
             tabIndex="-1"
@@ -727,15 +800,11 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
               backgroundColor: "rgba(0,0,0,0.5)",
             }}
           >
-
             <div className="modal-dialog modal-dialog-centered">
-
               <div className="modal-content">
-
                 {/* =========================
                     HEADER
                 ========================= */}
-
                 <div
                   className="modal-header"
                   style={{
@@ -744,34 +813,64 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                     color: "#fff",
                   }}
                 >
-
                   <h5 className="modal-title">
                     Assign Supplier
                   </h5>
-
                   <button
                     type="button"
                     className="btn-close btn-close-white"
                     onClick={handleCloseAssignModal}
                     disabled={assignLoading}
                   ></button>
-
                 </div>
-
                 {/* =========================
                     BODY
                 ========================= */}
 
                 <div className="modal-body">
+              {/* PURCHASE ORDER PDF UPLOAD */}
+              <div className="mb-3">
+                <label className="form-label fw-semibold">
+                  Upload Purchase Order (.pdf)
+                </label>
+
+                <input
+                  type="file"
+                  className="form-control"
+                  accept=".pdf,application/pdf"
+                  disabled={assignLoading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+
+                    if (!file) {
+                      setPurchaseOrderFile(null);
+                      return;
+                    }
+                    if (
+                      file.type !== "application/pdf" &&
+                      !file.name.toLowerCase().endsWith(".pdf")
+                    ) {
+                      toast.error("Please select a PDF file");
+                      e.target.value = "";
+                      setPurchaseOrderFile(null);
+                      return;
+                    }
+
+                    setPurchaseOrderFile(file);
+                  }}
+                />
+                {purchaseOrderFile && (
+                  <small className="text-success d-block mt-2">
+                    Selected: {purchaseOrderFile.name}
+                  </small>
+                )}
+              </div>
 
                   {/* SUPPLIER NAME */}
-
                   <div className="mb-3">
-
                     <label className="form-label fw-semibold">
-                      Supplier Quote
+                     Quote Supplier 
                     </label>
-
                     <input
                       type="text"
                       className="form-control"
@@ -780,13 +879,9 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                       )}
                       readOnly
                     />
-
                   </div>
 
                   {/* SUPPLIER ID - OPTIONAL INFO */}
-
-
-
                   <input
                     type="hidden"
                     className="form-control"
@@ -795,17 +890,11 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                     )}
                     readOnly
                   />
-
-
-
                   {/* REMARK */}
-
                   <div className="mb-3">
-
                     <label className="form-label fw-semibold">
                       Assign Remark
                     </label>
-
                     <textarea
                       className="form-control"
                       rows="4"
@@ -817,28 +906,22 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                         )
                       }
                     ></textarea>
-
                   </div>
-
                 </div>
-
                 {/* =========================
                     FOOTER
                 ========================= */}
-
                 <div
                   className="modal-footer"
                   style={{
                     justifyContent: "space-between",
-                  }}
-                >
+                  }}>
 
                   <button
                     type="button"
                     className="btn btn-secondary"
                     onClick={handleCloseAssignModal}
-                    disabled={assignLoading}
-                  >
+                    disabled={assignLoading} >
                     Cancel
                   </button>
 
@@ -854,13 +937,10 @@ style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "u
                   </button>
 
                 </div>
-
               </div>
-
             </div>
 
           </div>
-
         )}
 
       </div>

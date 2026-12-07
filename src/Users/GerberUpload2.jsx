@@ -8,6 +8,9 @@ import CookieBanner, { getOrSetCookieToken } from "../Users/CookieBanner";
 import { useNavigate } from "react-router-dom";
 import Modal from "react-bootstrap/Modal";
 import html2pdf from "html2pdf.js";
+import SEO from "../../Seo";
+import { seoConfig } from "../Config/seoConfig";
+
 
 const qtyList = [
     5, 10, 15, 20, 25, 30, 50,
@@ -63,7 +66,8 @@ export default function GerberUpload() {
     const [viaPlating, setViaPlating] = useState("Not Specified");
     const [minViaHole, setMinViaHole] = useState("0.3mm (0.4 / 0.45mm)");
     const [outlineTolerance, setOutlineTolerance] = useState("±0.2mm (Regular)");
-    const [confirmFile, setConfirmFile] = useState("");
+    // const [confirmFile, setConfirmFile] = useState("");
+    const [confirmFile, setConfirmFile] = useState("No");
     const [showConfirmProductionModal, setShowConfirmProductionModal] = useState(false);
     const [confirmFileError, setConfirmFileError] = useState(false);
     const [markOnPcb, setMarkOnPcb] = useState("Remove Mark");
@@ -536,8 +540,15 @@ export default function GerberUpload() {
             toast.error("Error saving data to cart.");
         }
     };
-    return (
+    
+    return (  
         <>
+        <SEO
+  title={seoConfig.gerber_upload.title}
+  description={seoConfig.gerber_upload.description}
+/>
+
+
 
             <CookieBanner />
             {/* HERO SECTION */}

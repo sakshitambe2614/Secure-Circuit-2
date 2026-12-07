@@ -2,12 +2,15 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
+import { UseGlobalSearch } from "../Config/UseGlobalSearch";
 
 function Dispatches() {
   const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
+  const [intransitRemark, setIntransitRemark] = useState("");
+const { searchTerm, setSearchTerm, filteredData } = UseGlobalSearch(dispatches, ["order_id"]);
   // ==========================================
   // MAIN MODAL
   // ==========================================
@@ -260,30 +263,51 @@ function Dispatches() {
       // ==========================================
       // STEP 2 - UPDATE ORDER
       // ==========================================
-      const updateData = {
-        order_id: selectedDispatch.order_id,
-        order_stage: 14,
-      };
+      // const updateData = {
+      //   order_id: selectedDispatch.order_id,
+      //   order_stage: 14,
+      // };
 
-      // Add in_transit only when file exists
-      if (fileName) {
-        updateData.in_transit = fileName;
-      }
+      // if (fileName) {
+      //   updateData.in_transit = fileName;
+      // }
 
-      console.log(
-        "In Transit Update Data:",
-        updateData
-      );
+      // console.log(
+      //   "In Transit Update Data:",
+      //   updateData
+      // );
 
-      const updateResponse = await axios.post(
-        `${BASE_URL}supplier/updatedata/tbl_orders/order_id/${selectedDispatch.order_id}`,
-        updateData,
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
+      // const updateResponse = await axios.post(
+      //   `${BASE_URL}supplier/updatedata/tbl_orders/order_id/${selectedDispatch.order_id}`,
+      //   updateData,
+      //   {
+      //     headers: {
+      //       "Content-Type": "application/json",
+      //     },
+      //   }
+      // );
+      
+        const updateData = {
+          order_id: selectedDispatch.order_id,
+          order_stage: 14,
+          intransit_remark: intransitRemark.trim(),
+        };
+
+        // Add file only when selected
+        if (fileName) {
+          updateData.in_transit = fileName;
         }
-      );
+        console.log("In Transit Update Data:", updateData);
+        const updateResponse = await axios.post(
+          `${BASE_URL}supplier/updatedata/tbl_orders/order_id/${selectedDispatch.order_id}`,
+          updateData,
+          {
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
 
       // ==========================================
       // SUCCESS
@@ -385,6 +409,18 @@ function Dispatches() {
 
         {/* TABLE */}
         <section className="panel">
+              <div className="row mb-3">
+            <div className="col-md-3"></div>
+            <div className="col-md-3"></div>
+            <div className="col-md-4"></div>
+            <div className="col-md-2">
+              <GlobalSearchInput
+                value={searchTerm}
+                onChange={(text) => setSearchTerm(text)}
+                placeholder="Search Orders . . . . ."
+              />
+            </div>
+          </div>
           <div className="table-responsive">
 
             <table
@@ -445,8 +481,10 @@ function Dispatches() {
                 {/* DATA */}
                 {!loading &&
                   !error &&
-                  dispatches.length > 0 &&
-                  dispatches.map((item, index) => (
+                  // dispatches.length > 0 &&
+                  // dispatches.map((item, index) => (
+                    filteredData.length > 0 &&
+filteredData.map((item, index) => (
                     <tr
                       key={item.order_id || index}
                       className="text-center"
@@ -458,7 +496,7 @@ function Dispatches() {
                           <button
                             type="button"
                             className="btn btn-sm text-danger"
-                            style={{ boxShadow: "none", transform: "none",textDecoration: "underline", border: "none", outline: "none"}}
+                            style={{ boxShadow: "none", transform: "none", border: "none", outline: "none"}}
 
                             onClick={() =>
                               openDeliveryProofModal(item)
@@ -498,7 +536,7 @@ function Dispatches() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn-sm text-danger"
-                                style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "underline", outline: "none"}}
+                                style={{ boxShadow: "none", border: "none",transform: "none",  outline: "none"}}
 
                               >
                                 <i className="bi bi-eye me-1 query-icon"></i>
@@ -519,7 +557,7 @@ function Dispatches() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn-sm text-danger"
-                                style={{ boxShadow: "none", border: "none",transform: "none", textDecoration: "underline", outline: "none"}}
+                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none"}}
 
                               >
                                 <i className="bi bi-eye me-1 query-icon"></i>
@@ -593,7 +631,7 @@ function Dispatches() {
               <div className="modal-content">
 
                 {/* HEADER */}
-                <div className="modal-header bg-primary text-white">
+                <div className="modal-header bg-danger text-white">
 
                   <div>
                     <h5 className="modal-title mb-1">
@@ -698,11 +736,26 @@ function Dispatches() {
 
                     </div>
                   )}
+                  
+                {/* IN TRANSIT REMARK */}
+                <div className="mt-3">
+                  <label className="form-label fw-semibold">
+                    In Transit Remark
+                  </label>
 
+                  <textarea
+                    className="form-control"
+                    rows="3"
+                    placeholder="Enter in transit remark"
+                    value={intransitRemark}
+                    onChange={(e) => setIntransitRemark(e.target.value)}
+                    disabled={uploading}
+                  />
+                </div>
                 </div>
 
                 {/* FOOTER */}
-                <div className="modal-footer">
+                <div className="modal-footer justify-content-between">
 
                   <button
                     type="button"
@@ -715,7 +768,7 @@ function Dispatches() {
 
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-danger"
                     onClick={uploadDeliveryProof}
                     disabled={uploading}
                   >

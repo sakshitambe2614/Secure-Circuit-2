@@ -2,12 +2,20 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "../Config/Base-url";
 import toast from "react-hot-toast";
+import GlobalSearchInput from "../Config/GlobalSearchInput";
+
 
 function Delivered() {
   const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+const [searchTerm, setSearchTerm] = useState("");
 
+const filteredData = dispatches.filter((item) =>
+  [item.order_code, item.order_id].some((id) =>
+    String(id ?? "").toLowerCase().includes(searchTerm.trim().toLowerCase())
+  )
+);
 
   // ==========================================
   // GET STAGE 13, 14, 15 ORDERS
@@ -110,6 +118,20 @@ function Delivered() {
 
         {/* TABLE */}
         <section className="panel">
+
+
+          <div className="row mb-3">
+  <div className="col-md-3"></div>
+  <div className="col-md-3"></div>
+  <div className="col-md-4"></div>
+  <div className="col-md-2">
+<GlobalSearchInput
+    searchTerm={searchTerm}
+    setSearchTerm={setSearchTerm}
+    placeholder="Search Orders . . . . ."
+  />
+  </div>
+</div>
           <div className="table-responsive">
 
             <table
@@ -156,7 +178,8 @@ function Delivered() {
                 {/* EMPTY */}
                 {!loading &&
                   !error &&
-                  dispatches.length === 0 && (
+                  // dispatches.length === 0 && (
+                        filteredData.length === 0 && (
                     <tr>
                       <td
                         colSpan="3"
@@ -170,8 +193,10 @@ function Delivered() {
                 {/* DATA */}
                 {!loading &&
                   !error &&
-                  dispatches.length > 0 &&
-                  dispatches.map((item, index) => (
+                  // dispatches.length > 0 &&
+                  filteredData.length > 0 &&
+                  // dispatches.map((item, index) => (
+                    filteredData.map((item, index) => (
                     <tr
                       key={item.order_id || index}
                       className="text-center"
@@ -198,7 +223,7 @@ function Delivered() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn-sm text-success"
-                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none", textDecoration: "underline"}}
+                                style={{ boxShadow: "none", border: "none",transform: "none", outline: "none", }}
 
                               >
                                 <i className="bi bi-eye me-1 query-icon"></i>

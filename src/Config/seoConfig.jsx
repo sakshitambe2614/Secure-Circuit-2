@@ -46,4 +46,19 @@ export const seoConfig = {
         description:
             "Discover why businesses trust Secure Circuits for quality PCB manufacturing, fast delivery, expert support and competitive pricing.",
     },
+    gerber_upload: {
+    title: "GET AN INSTANT PCB MANUFACTURING QUOTE",
+    description:
+        "Upload your Gerber files or PCB requirements and receive a fast, accurate quotation from our experienced engineering team.",
+},
+
+
+user_login: {
+    title: "Login | Secure Circuits",
+    description:
+        "Login to your Secure Circuits account to manage PCB manufacturing quotes, Gerber file uploads and your account details.",
+},
+
+
+
 };

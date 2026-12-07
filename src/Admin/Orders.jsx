@@ -16,8 +16,14 @@ function Orders() {
   const adminrole = admin?.staff_role;
 
   const [orderData, setorderData] = useState([]);
-  const { searchTerm, setSearchTerm, filteredData } = UseGlobalSearch(orderData);
+  // const { searchTerm, setSearchTerm, filteredData } = UseGlobalSearch(orderData);
+  const { searchTerm, setSearchTerm } = UseGlobalSearch(orderData);
 
+  const filteredData = orderData.filter((order) =>
+    [order.order_code, order.cust_code].some((value) =>
+      String(value || "").toLowerCase().includes(searchTerm.toLowerCase().trim())
+    )
+  );
   const [showDelete, setShowDelete] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   const [showSupplierModal, setShowSupplierModal] = useState(false);
@@ -256,7 +262,6 @@ function Orders() {
       console.log(error);
     }
   };
-
   useEffect(() => {
     getorderData();
     getSupplierData();
@@ -713,13 +718,13 @@ function Orders() {
                             <div className="d-flex align-items-center justify-content-center flex-nowrap gap-1">
                               {String(order.order_stage) <= 8 && (
                                 <a href="#"
-                                  className="btn btn-sm text-danger"style={{
-                                      boxShadow: "none",
-                                      border: "none",
-                                       textDecoration: "underline",
-                                       transform: "none",
-                                      outline: "none"
-                                    }}
+                                  className="btn btn-sm text-danger" style={{
+                                    boxShadow: "none",
+                                    border: "none",
+
+                                    transform: "none",
+                                    outline: "none"
+                                  }}
                                   onClick={() => {
                                     setSelectedOrderId(order.order_id);
                                     setSelectedSuppliers(
@@ -750,7 +755,7 @@ function Orders() {
                                   >
                                     <button
                                       className="btn btn-sm text-danger"
-                                      style={{ boxShadow: "none",transform: "none", border: "none",  textDecoration: "underline", outline: "none"}}
+                                      style={{ boxShadow: "none", transform: "none", border: "none", outline: "none" }}
 
                                       onClick={() => {
                                         setSelectedOrder(order);
@@ -785,7 +790,7 @@ function Orders() {
                               {String(order.order_stage) === "4" && (
                                 <a href="#"
                                   className="btn btn-sm text-danger  "
-                                  style={{ boxShadow: "none",transform: "none",  textDecoration: "underline", border: "none", outline: "none"}}
+                                  style={{ boxShadow: "none", transform: "none", border: "none", outline: "none" }}
 
                                   onClick={() => handleOpenQuoteModal(order)}
                                 >
@@ -796,8 +801,10 @@ function Orders() {
 
                               {String(order.order_stage) === "12" && (
                                 <a
-                                  className="btn btn-sm btn-outline-danger"
+                                  className="btn btn-sm text-danger"
                                   href={`${BASE_URL}public/Uploads/${order.order_quality_repo}`}
+                                  style={{ boxShadow: "none", transform: "none", border: "none", outline: "none" }}
+
                                 >
                                   Quality Report
                                 </a>
@@ -805,13 +812,16 @@ function Orders() {
                               {String(order.order_stage) === "15" && (
                                 <button
                                   type="button"
-                                  className="btn btn-sm btn-outline-danger"
+                                  className="btn btn-sm text-danger"
+                                  style={{ boxShadow: "none", transform: "none", border: "none", outline: "none" }}
+
                                   onClick={() => {
                                     setCompleteOrder(order);
                                     setShowCompleteModal(true);
+
                                   }}
                                 >
-                                  <i className="fa-solid fa-check-circle me-1"></i>
+                                  <i className="fa-solid fa-check-circle me-1 quer-icon"></i>
                                   Complate Order
                                 </button>
                               )}
@@ -920,10 +930,7 @@ function Orders() {
                               </span>
                             )}
 
-
-
                             <br />
-
 
                             <span className="fw-semibold">Customer  Quote:</span>{" "}
                             {order.order_quotation ? (
@@ -944,13 +951,13 @@ function Orders() {
                           {["1", "2", "3"].includes(adminrole) && (
                             <td className="text-center">
                               <button
-                                className="btn text-danger btn-sm"style={{
-                                      boxShadow: "none",
-                                      border: "none",
-                                       textDecoration: "underline",
-                                      outline: "none",
-                                      transform: "none",
-                                    }}
+                                className="btn text-danger btn-sm" style={{
+                                  boxShadow: "none",
+                                  border: "none",
+
+                                  outline: "none",
+                                  transform: "none",
+                                }}
                                 onClick={() => {
                                   setSelectedOrder(order);
                                   setShowStageDrawer(true);
@@ -1056,7 +1063,7 @@ function Orders() {
                                           <tr key={index}>
                                             <td style={{ whiteSpace: "nowrap", padding: "8px 12px" }}>
                                               <div style={{ fontSize: "11px", color: "#6c757d", fontWeight: "bold" }}>Part Name</div>
-                                              <div>{item.gerber_original_name || "N/A"}</div>
+                                              <div><a href={`${BASE_URL}api/jlcpcb/download-gerber/${item.gerber_code }`}>{item.gerber_original_name || "N/A"}</a></div>
                                             </td>
 
                                             <td style={{ whiteSpace: "nowrap", padding: "8px 12px" }}>
@@ -1374,8 +1381,7 @@ function Orders() {
                                 if (isImage) {
                                   return (
                                     <div className="chat-attachment-image">
-                                      <a
-                                        href={attachmentUrl}
+                                      <a href={attachmentUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                       >
@@ -1485,19 +1491,15 @@ function Orders() {
                             <i className="fa-solid fa-file-pdf"></i>
                           )}
                         </div>
-
                         <div className="chat-edit-attachment-info">
-
                           <span className="chat-edit-attachment-label">
                             {selectedFile ? "New Attachment" : "Current Attachment"}
                           </span>
-
                           <span className="chat-edit-attachment-name">
                             {selectedFile
                               ? selectedFile.name
                               : attachmentPreview}
                           </span>
-
                         </div>
 
                         {/* Remove attachment */}
@@ -1515,23 +1517,6 @@ function Orders() {
 
                       </div>
                     )}
-
-                    {/* File Upload */}
-                    {/* <label
-                        htmlFor="query-file-upload"
-                        className="chat-attach-btn"
-                        title="Change Attachment"
-                      >
-                        <i className="fa-solid fa-paperclip"></i>
-                      </label>
-
-                      <input
-                        id="query-file-upload"
-                        type="file"
-                        accept="image/png,image/jpeg,image/jpg,application/pdf"
-                        style={{ display: "none" }}
-                        onChange={handleQueryFileChange}
-                      /> */}
 
                     {/* Edit Message */}
                     <input
@@ -1664,7 +1649,9 @@ function Orders() {
                                   href={`${BASE_URL}public/Uploads/${quote.sq_quote}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="btn btn-sm btn-outline-danger"
+                                  className="btn btn-sm text-danger"
+                                  style={{ boxShadow: "none", border: "none", transform: "none", outline: "none" }}
+
                                 >
                                   View Quotation
                                 </a>
@@ -1703,7 +1690,6 @@ function Orders() {
                     <i className="fa-solid fa-circle-check me-2"></i>
                     Complete Order
                   </h5>
-
                   <button
                     type="button"
                     className="model-add-edit-modal-close"
@@ -1717,18 +1703,15 @@ function Orders() {
                 </div>
 
                 <div className="model-add-edit-modal-body text-center p-4">
-
                   <div className="mb-3">
                     <i
                       className="fa-solid fa-circle-question text-danger"
                       style={{ fontSize: "45px" }}
                     ></i>
                   </div>
-
                   <h6 className="fw-bold mb-2">
                     Complete this order?
                   </h6>
-
                   <p className="text-muted mb-1">
                     Are you sure you want to complete this order?
                   </p>
@@ -1742,7 +1725,7 @@ function Orders() {
 
                 </div>
 
-                <div className="model-add-edit-modal-footer d-flex justify-content-end gap-2">
+                <div className="model-add-edit-modal-footer d-flex justify-content-between gap-2">
 
                   <button
                     type="button"
@@ -1852,7 +1835,7 @@ function Orders() {
                       <div className="col-md-12">
                         <div className="simple-file-box">
                           <label className="simple-file-label">
-                            Upload PDF / ZIP <span className="text-danger">*</span>
+                            Upload Quotation (.pdf) <span className="text-danger">*</span>
                           </label>
 
                           <div className="d-flex align-items-center gap-2">

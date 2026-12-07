@@ -17,6 +17,27 @@ function Orders() {
   const [showModal, setShowModal] = useState(false);
   const { searchTerm, setSearchTerm, filteredData } = UseGlobalSearch(orderData);
 
+const [orderIdSearch, setOrderIdSearch] = useState("");
+
+const filteredOrders = orderData.filter((order) => {
+  const search = orderIdSearch.trim().toLowerCase();
+
+  const orderId = String(
+    order.order_code || order.order_id || ""
+  ).toLowerCase();
+
+  const stage = Number(order.order_stage);
+
+  const hasDeliver = stage === 14;
+  const hasDesign = stage >= 9 && stage <= 10;
+
+  return (
+    orderId.includes(search) ||
+    (hasDeliver && "deliver".includes(search)) ||
+    (hasDesign && "design".includes(search))
+  );
+});
+
   // Query Modal States
   const [showQueryModal, setShowQueryModal] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -521,6 +542,13 @@ function Orders() {
                 onChange={(text) => setSearchTerm(text)}
                 placeholder="Search Orders . . . . ."
               /> */}
+              <input
+  type="text"
+  className="form-control"
+  placeholder="Search Order ID..."
+  value={orderIdSearch}
+  onChange={(e) => setOrderIdSearch(e.target.value)}
+/>
             </div>
             <div className="col-md-2 text-center">
               <Link to="/cart" className="btn btn-outline-success">
@@ -547,7 +575,8 @@ function Orders() {
                 {loading ? (
                   <TableLoader rows={6} columns={5} />
                 ) : orderData.length > 0 ? (
-                  filteredData.map((order) => (
+                  // filteredData.map((order) => (
+                    filteredOrders.map((order) => (
                     <tr key={order.order_id}>
                       <td className="text-center fw-semibold" style={{
                         width: "200px",
@@ -564,9 +593,9 @@ function Orders() {
                               boxShadow: "none",
                               border: "none",
                               outline: "none",
+                              transform: "none",
                               
-                              
-                            textDecoration: "underline"
+                         
                             }}
 
                               onClick={() => {
@@ -579,8 +608,6 @@ function Orders() {
                             >
                               <i className="fa-regular fa-circle-question query-icon"></i> Query
                             </a>
-
-                            
 
                             {parseInt(order.unread_count) > 0 && (
                               <span
@@ -600,10 +627,10 @@ function Orders() {
                             <a href="#"
                               type="button"
                               className="btn text-success btn-sm"style={{ boxShadow: "none",
-                            textDecoration: "underline",  border: "none", outline: "none"}}
+                             transform: "none", border: "none", outline: "none"}}
                               onClick={() => openDeliveryModal(order)}
                             >
-                              <i className="fa-solid fa-truck-fast me-1"></i>
+                              <i className="fa-solid fa-truck-fast me-1 query-icon"></i>
                               Deliver
                             </a>
                           )}
@@ -614,14 +641,15 @@ function Orders() {
                             <div className="dropdown">
                               <button
                                 type="button"
-                                className="btn btn-outline-success btn-sm dropdown-toggle"
+                                className="btn text-success btn-sm dropdown-toggle"
                                 data-bs-toggle="dropdown"
                                 aria-expanded="false"
+                                style={{ boxShadow: "none",
+                            transform: "none", border: "none", outline: "none"}}
                               >
-                                <i className="fa-solid fa-palette me-1"></i>
+                                <i className="fa-solid fa-palette me-1 query-icon"></i>
                                 Design
                               </button>
-
                               <ul className="dropdown-menu dropdown-menu-end shadow-sm">
 
                                 {/* VIEW DESIGN */}
@@ -634,7 +662,7 @@ function Orders() {
                                       target="_blank"
                                       rel="noreferrer"
                                     >
-                                      <i className="fa-solid fa-eye me-2 text-primary"></i>
+                                      <i className="fa-solid fa-eye me-2 text-primary query-icon"></i>
                                       View Design
                                     </a>
                                   </li>
@@ -645,7 +673,7 @@ function Orders() {
                                       className="dropdown-item text-muted"
                                       disabled
                                     >
-                                      <i className="fa-solid fa-eye-slash me-2"></i>
+                                      <i className="fa-solid fa-eye-slash me-2 query-icon "></i>
                                       Design Not Available
                                     </button>
                                   </li>
@@ -691,7 +719,7 @@ function Orders() {
                             fontSize: "14px",
                             cursor: "pointer",
                             color: "#198754",
-                            textDecoration: "underline"
+                           
                           }}
                           onClick={() => handleOrderClick(order)}
                           title="Click to view Order Details"
@@ -704,7 +732,7 @@ function Orders() {
                       <td className="text-center">
                        <a
                               href="#"
-                              className="btn btn-sm text-success" style={{ boxShadow: "none",transform: "none",transform: "none", transform: "none",textDecoration: "underline", border: "none", outline: "none",
+                              className="btn btn-sm text-success" style={{ boxShadow: "none",transform: "none",transform: "none", transform: "none", border: "none", outline: "none",
                              }}
 
                               onClick={(e) => {
@@ -1039,7 +1067,7 @@ function Orders() {
               </div>
 
               {/* FOOTER */}
-              <div className="d-flex justify-content-end gap-2 p-3 border-top">
+              <div className="d-flex justify-content-between justify-content-end gap-2 p-3 border-top">
 
                 {/* CANCEL */}
                 <button
@@ -1175,7 +1203,7 @@ function Orders() {
                   )}
                 </div>
 
-                <div className="modal-footer">
+                <div className="modal-footer justify-content-between">
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -1187,7 +1215,7 @@ function Orders() {
 
                   <button
                     type="button"
-                    className="btn btn-success"
+                    className="btn btn-success "
                     onClick={submitDelivery}
                     disabled={deliveryUploading}
                   >
@@ -1255,7 +1283,7 @@ function Orders() {
                   </p>
                 </div>
 
-                <div className="modal-footer py-2 justify-content-center">
+                <div className="modal-footer py-2 justify-content-center ">
                   <button
                     type="button"
                     className="btn btn-sm btn-secondary"
