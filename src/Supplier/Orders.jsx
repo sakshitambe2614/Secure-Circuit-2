@@ -326,7 +326,32 @@ function Orders() {
         });
 
         if (res.data.status) {
-          setCartItems(res.data.data);
+          const details = Array.isArray(res.data.data) ? res.data.data : [res.data.data];
+          const cartIdList = String(cartIds).split(",").map((id) => id.trim()).filter(Boolean);
+          const detailsWithGerberNames = await Promise.all(
+            details.map(async (item, index) => {
+              if (item.gerber_original_name) return item;
+
+              const itemCartId = item.cart_id || cartIdList[index];
+              if (!itemCartId) return item;
+
+              try {
+                const cartRes = await axios.get(
+                  `${BASE_URL}customer/getdatawhere/tbl_cart/cart_id/${itemCartId}`
+                );
+                if (!cartRes.data?.status || !cartRes.data.data) return item;
+
+                const cartRecord = Array.isArray(cartRes.data.data)
+                  ? cartRes.data.data[0]
+                  : cartRes.data.data;
+                return { ...item, ...cartRecord };
+              } catch (error) {
+                console.error("Gerber filename lookup failed:", error);
+                return item;
+              }
+            })
+          );
+          setCartItems(detailsWithGerberNames);
         } else {
           setCartItems([]);
         }
