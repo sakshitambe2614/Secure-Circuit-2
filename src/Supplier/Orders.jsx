@@ -850,9 +850,9 @@ function Orders() {
                             <td>
                               {selectedOrder?.order_gerber_file ? (
                                 <a
-                                  href={`${BASE_URL}api/jlcpcb/${encodeURIComponent(item.gerber_original_name || "Gerber")}/${selectedOrder.order_code}`}
+                                  href={`${BASE_URL}api/jlcpcb/${encodeURIComponent((item.gerber_original_name || "Gerber") + "_" + selectedOrder.order_code)}`}
                                   className="btn btn-sm btn-danger"
-                                  title={`${item.gerber_original_name || "Gerber"} / ${selectedOrder.order_code}`}
+                                  title={`${item.gerber_original_name || "Gerber"}_${selectedOrder.order_code}`}
                                                                     onClick={async (event) => {
                                     event.preventDefault();
                                     try {
@@ -861,7 +861,12 @@ function Orders() {
                                       const blobUrl = window.URL.createObjectURL(response.data);
                                       const downloadLink = document.createElement("a");
                                       downloadLink.href = blobUrl;
-                                      downloadLink.download = `${item.gerber_original_name || "Gerber"}_${selectedOrder.order_code}`;
+                                      const contentDisposition = response.headers?.["content-disposition"] || "";
+                                      const encodedName = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+                                      const plainName = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1];
+                                      downloadLink.download = encodedName
+                                        ? decodeURIComponent(encodedName)
+                                        : (plainName || `${item.gerber_original_name || "Gerber"}_${selectedOrder.order_code}`);
                                       document.body.appendChild(downloadLink);
                                       downloadLink.click();
                                       downloadLink.remove();
